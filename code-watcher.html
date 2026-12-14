@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>צייד קודים</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1116;--panel:#181d25;--line:#2a313d;--ink:#eef2f7;--dim:#9aa6b6;--hot:#ffd23f;--go:#2ee6a6;--bad:#ff5a5a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--hot);color:#14110a;padding:18px 20px}
+header h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800}
+header p{margin:6px 0 0;max-width:70ch}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:20px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{margin:0 0 10px;font-size:20px}
+button{font:600 16px Rubik,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;background:var(--line);color:var(--ink)}
+button.main{background:var(--go);color:#062217}
+button.stop{background:var(--bad);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#stage{position:relative;margin-top:12px;background:#000;border-radius:10px;overflow:hidden;min-height:220px;display:grid;place-items:center;cursor:crosshair;user-select:none}
+#stage video{width:100%;height:auto;display:block}
+#stage .empty{color:var(--dim);padding:40px 20px;text-align:center}
+.mk{position:absolute;border:3px solid;display:none;pointer-events:none}
+.mk span{position:absolute;top:-3px;inset-inline-start:-3px;transform:translateY(-100%);font-size:13px;font-weight:600;color:#111;padding:0 6px;border-radius:4px 4px 0 0;white-space:nowrap}
+#modes button{border:3px solid transparent;background:#0f1319}
+#modes button[aria-pressed=true]{color:#111}
+#status{margin-top:10px;color:var(--dim)}
+#status b{color:var(--ink)}
+#big{text-align:center;padding:22px 10px;border-radius:12px;background:#0a0d11;border:2px dashed var(--line)}
+#big.hit{border:3px solid var(--hot);background:#2a2208;animation:pulse 1s ease 3}
+@keyframes pulse{50%{transform:scale(1.03)}}
+@media(prefers-reduced-motion:reduce){#big.hit{animation:none}}
+#bigcode{font:700 clamp(30px,6vw,54px)/1.1 "JetBrains Mono",monospace;direction:ltr;word-break:break-all;color:var(--hot)}
+#bigmsg{color:var(--dim);margin-top:6px}
+ul{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+li{display:flex;gap:10px;align-items:center;background:#0f1319;border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 10px}
+li code{font:700 18px "JetBrains Mono",monospace;direction:ltr;flex:1;overflow-wrap:anywhere}
+li small{color:var(--dim)}
+label{display:block;margin-top:12px;font-weight:600}
+input[type=text],textarea{width:100%;font:16px Rubik,sans-serif;background:#0f1319;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;direction:ltr}
+.check{display:flex;gap:8px;align-items:center;font-weight:400}
+.check input{width:20px;height:20px}
+.hint{color:var(--dim);font-size:14px;margin:4px 0 0}
+#seen{white-space:pre-wrap;direction:ltr;font:13px/1.4 "JetBrains Mono",monospace;color:var(--dim);max-height:160px;overflow:auto;background:#0a0d11;border-radius:8px;padding:8px;margin-top:8px}
+ol{padding-inline-start:20px;margin:0}
+ol li{display:list-item;background:none;border:0;padding:2px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>צייד קודים</h1>
+  <p>האתר צופה בחלון רובלוקס, קורא את מה שהאדמינים כותבים, ומקפיץ לך את הקוד ברגע שהוא מופיע — עם צליל, התראה והעתקה.</p>
+</header>
+
+<main>
+  <div style="display:grid;gap:20px">
+    <section>
+      <h2>1. חיבור לחלון המשחק</h2>
+      <div class="row">
+        <button class="main" id="start">התחל לצפות ברובלוקס</button>
+        <button class="stop" id="stop" hidden>עצור</button>
+      </div>
+      <p class="hint">אחרי שבחרת את חלון רובלוקס: בחר מה לסמן, וגרור ריבוע על התמונה. קודם את אזור הצ׳אט, ואז (עם חלון הקודים פתוח במשחק) את תיבת הקוד והכפתורים.</p>
+      <div class="row" id="modes" style="margin-top:8px"></div>
+      <div id="stage"><div class="empty" id="empty">כאן תופיע תמונה של המשחק</div><video id="vid" muted playsinline hidden></video><div id="marks"></div></div>
+      <div id="status">מצב: <b>לא פעיל</b></div>
+    </section>
+
+    <section>
+      <h2>2. הקלדה אוטומטית לתיבת הקודים</h2>
+      <p id="helperState" class="hint"></p>
+      <div id="getHelper" hidden>
+        <a id="dlBtn" href="code-hunter.zip" download style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--line);color:var(--ink);font:600 17px Rubik,sans-serif;text-decoration:none">⬇ הורד את התוכנה להקלדה אוטומטית</a>
+        <ol class="hint" style="margin:10px 0 0;padding-inline-start:20px;line-height:1.7">
+          <li>פתח את הקובץ שירד (code-hunter.zip) ולחץ <b>"חלץ הכול"</b>.</li>
+          <li>בתיקייה שנוצרה, לחץ לחיצה כפולה על <b>start.bat</b>. אם Windows מזהיר: "מידע נוסף" ← "הפעל בכל זאת".</li>
+          <li>האתר ייפתח לבד בכתובת <b>127.0.0.1:8765</b>. השתמש בו, ולא באתר הזה, כדי שהקוד ייכתב במשחק לבד.</li>
+          <li>השאר את החלון השחור פתוח כל עוד אתה משחק. בפעם הבאה מספיק ללחוץ שוב על start.bat.</li>
+        </ol>
+        <p class="hint">עובד רק ב-Windows. בלי התוכנה האתר עדיין מוצא את הקוד, ואפשר ללחוץ "העתק קוד" ולהדביק במשחק עם Ctrl+V.</p>
+      </div>
+      <div id="helperUi" hidden>
+        <label class="check"><input type="checkbox" id="autoType"> להקליד את הקוד במשחק לבד</label>
+        <label class="check"><input type="checkbox" id="tryVar"> לנסות גם גרסאות (1 ↔ I) אם הקורא טועה</label>
+        <p class="hint">"סמן בריבוע" = גורר ריבוע על תמונת המשחק למעלה. "עם העכבר" = תוך 4 שניות שמים את העכבר על המקום במשחק (בלי ללחוץ).</p>
+        <div id="posRows" style="display:grid;gap:8px;margin-top:8px"></div>
+        <div class="row" style="margin-top:12px"><button id="testType">בדיקה: הקלד TEST123 במשחק</button></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>מה האתר קורא עכשיו</h2>
+      <div id="seen">—</div>
+      <p class="hint">התמונה שהאתר קורא (אמורה להיות טקסט כהה על רקע בהיר וברור):</p>
+      <canvas id="peek" style="width:100%;max-height:220px;object-fit:contain;background:#fff;border-radius:8px;display:block"></canvas>
+      <div class="row" style="margin-top:10px">
+        <label class="check" style="margin:0"><input type="file" id="file" accept="image/*" hidden><button id="fileBtn">בדיקה עם צילום מסך</button></label>
+      </div>
+      <p class="hint">אפשר גם להדביק צילום מסך (Ctrl+V) כדי לבדוק שהזיהוי עובד.</p>
+    </section>
+  </div>
+
+  <div style="display:grid;gap:20px;align-content:start">
+    <section>
+      <div id="big"><div id="bigcode">———</div><div id="bigmsg">מחכה לקוד…</div></div>
+      <div class="row" style="margin-top:10px;justify-content:center">
+        <button class="main" id="copyBig" disabled>העתק קוד</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>קודים שנמצאו</h2>
+      <ul id="list"></ul>
+      <p class="hint" id="noCodes">עוד לא נמצאו קודים.</p>
+    </section>
+
+    <section>
+      <h2>הגדרות</h2>
+      <label for="kw">מילים שבאות לפני קוד</label>
+      <input type="text" id="kw">
+      <label for="only">לבדוק רק שורות שמכילות (ריק = הכול)</label>
+      <input type="text" id="only" placeholder="[ADMIN], [SYSTEM]">
+      <p class="hint">כדאי למלא את זה כדי ששחקנים רגילים לא יכתבו קודים מזויפים.</p>
+      <label for="ign">מילים שהן אף פעם לא קוד</label>
+      <textarea id="ign" rows="3"></textarea>
+      <label class="check"><input type="checkbox" id="loose"> לתפוס גם קודים בלי המילה "code"</label>
+      <p class="hint">מסמן כל מילה שנראית כמו קוד: אותיות ומספרים ביחד (ADMIN50) או מילה ארוכה באותיות גדולות. כדאי להשתמש בזה יחד עם "לבדוק רק שורות שמכילות".</p>
+      <label class="check"><input type="checkbox" id="sound"> צליל כשנמצא קוד</label>
+      <label class="check"><input type="checkbox" id="notif"> התראה של המחשב</label>
+    </section>
+
+    <section>
+      <h2>איך משתמשים</h2>
+      <ol>
+        <li>פתח את רובלוקס ואת המשחק.</li>
+        <li>לחץ "התחל לצפות", ובחלון שנפתח בחר <b>חלון</b> ← רובלוקס.</li>
+        <li>גרור על התמונה כדי לסמן את אזור הצ׳אט.</li>
+        <li>חזור למשחק. כשיופיע קוד תשמע צליל ותקבל התראה.</li>
+        <li>לחץ על תיבת הקודים במשחק ← Ctrl+V ← Enter.</li>
+      </ol>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DEF = {
+  kw: 'code, codes, kode, is',
+  only: '',
+  ign: 'code codes is the new admin event use enter redeem here for a an and to in your this free limited now only first players uses type chat',
+  sound: true, notif: true, loose: false, area: null,
+  autoType: true, tryVar: false, pos: {open: null, box: null, redeem: null},
+  marks: {open: null, box: null, redeem: null}, surface: 'window'
+};
+// Filled in by helper.ps1 when the page is opened through start.bat
+const TOKEN = location.protocol.startsWith('http') && !'__HELPER_TOKEN__'.startsWith('__') ? '__HELPER_TOKEN__' : '';
+let lastPrep = null;
+let cfg = DEF, found = [];
+try { cfg = {...DEF, ...JSON.parse(localStorage.getItem('cw-cfg') || '{}')}; found = JSON.parse(localStorage.getItem('cw-found') || '[]'); } catch (e) {}
+const save = () => { try { localStorage.setItem('cw-cfg', JSON.stringify(cfg)); localStorage.setItem('cw-found', JSON.stringify(found)); } catch (e) {} };
+// one time: add "is" to words saved before it was a default
+if (!cfg.kwIs) { if (!/(^|[,\s])is([,\s]|$)/i.test(cfg.kw)) cfg.kw = cfg.kw.trim() ? cfg.kw + ', is' : 'is'; cfg.kwIs = true; save(); }
+
+for (const k of ['kw','only','ign']) { $(k).value = cfg[k]; $(k).oninput = () => { cfg[k] = $(k).value; save(); }; }
+for (const k of ['sound','notif','loose','autoType','tryVar']) { $(k).checked = cfg[k]; $(k).onchange = () => { cfg[k] = $(k).checked; save(); if (k==='notif' && cfg.notif) askNotif(); }; }
+
+const list = s => s.split(/[,\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+const listLines = s => s.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+
+// ---------- finding codes in text
+// The reader mixes up 1 / i / l / I and 0 / O. In a code that is mostly
+// CAPITALS and digits, a small i or l is really a 1 (next to a digit) or an I.
+function fixOcr(c) {
+  const strong = (c.match(/[A-Z0-9]/g) || []).length;
+  if (strong / c.length < .6) return c;
+  return c.replace(/[il|!]/g, (m, i) => /\d/.test(c[i-1] || '') || /\d/.test(c[i+1] || '') ? '1' : 'I')
+          .replace(/(?<=\d)[oO](?=\d)/g, '0');
+}
+// Other ways the code might really be written (used when trying again)
+// The code exactly as read comes first; the "fixed" guesses are only tried after it
+function variants(code) {
+  const f = fixOcr(code);
+  const v = [code, f, code.replace(/[il|]/g, '1'), f.replace(/1/g, 'I')];
+  return [...new Set(v)].slice(0, 3);
+}
+// Normal words that come between "code" and the real code ("the code for TODAY is ...")
+const FILLER = new Set(('is are was will be for today tonight now right here heres its it this that our my your you we all ' +
+  'guys everyone everybody get got gets has have just quick quickly fast secret special next last below above ' +
+  'new admin event of out on at by with from please go before ends runs first').split(' '));
+function looksLikeCode(c) {
+  return /\d/.test(c) && /[A-Za-z\d]/.test(c)          // 29041i, ADMIN50, 123456
+      || (c.length >= 4 && /^[A-Z0-9_]+$/.test(c))       // GIFTFORYOU
+      || (c.length >= 6 && /[a-z][A-Z]/.test(c));        // WinterEvent
+}
+function findCodes(text) {
+  const keys = new Set(list(cfg.kw)), ign = new Set(list(cfg.ign)), must = listLines(cfg.only);
+  // player names in chat ("Name123: hi") are not codes
+  const names = new Set([...text.matchAll(/^[^A-Za-z0-9\[]*(?:\[[^\]]*\]\s*)?([A-Za-z0-9_]+)\s*\]?\s*:/gm)].map(m => m[1].toLowerCase()));
+  const lines = text.split('\n');
+  let use = lines;
+  if (must.length) {
+    use = [];
+    // keep the marked line + the next one, because long messages wrap onto 2 lines
+    lines.forEach((l, i) => { if (must.some(m => l.toLowerCase().includes(m))) use.push(l, lines[i + 1] || ''); });
+  }
+  // all words as one stream, so "code:" at the end of a line still finds the code on the next line
+  const toks = use.join(' \n ').match(/[A-Za-z0-9_\-!|]+/g) || [];
+  const clean = t => t.replace(/^[-_!|]+|[-_!|]+$/g, '');
+  const norm = t => t.toLowerCase().replace(/0/g, 'o'); // "C0DE" -> "code"
+  const skip = c => ign.has(c.toLowerCase()) || keys.has(norm(c)) || names.has(c.toLowerCase());
+  const out = [];
+  toks.forEach((t, i) => {
+    const key = norm(clean(t));
+    if (keys.has(key)) {
+      // a small keyword like "is" is in many normal sentences ("my name is bob"),
+      // so after it only a word that really looks like a code counts
+      const weak = FILLER.has(key);
+      // the words after "code" (up to 6), without small words like "is" / "the"
+      const cands = [];
+      for (const n of toks.slice(i + 1, i + 7)) {
+        const c = clean(n);
+        if (!c) continue;
+        if (keys.has(norm(c)) && !FILLER.has(norm(c))) break;
+        if (skip(c) || c.length < 3 || c.length > 30) continue;
+        cands.push(c);
+      }
+      // best: a word that looks like a code (has a digit, ALL CAPS, or CamelCase);
+      // otherwise the first word that is not a normal English word
+      const best = cands.find(looksLikeCode) || (!weak && cands.find(c => !FILLER.has(c.toLowerCase())));
+      if (best) out.push(best);
+    } else if (cfg.loose) {
+      // any word that looks like a code, anywhere in the sentence
+      const c = clean(t);
+      if (c.length < 5 || c.length > 30 || skip(c) || FILLER.has(c.toLowerCase())) return;
+      if (looksLikeCode(fixOcr(c))) out.push(c);
+    }
+  });
+  return [...new Set(out)];
+}
+window.__findCodes = findCodes;
+
+// ---------- OCR
+let worker = null;
+async function getWorker() {
+  if (!worker) { setStatus('טוען את קורא הטקסט… (רק בפעם הראשונה)'); worker = await Tesseract.createWorker('eng');
+    // treat the area as one block of text: skips page-layout work, so it reads faster
+    await worker.setParameters({tessedit_pageseg_mode: '6'}); }
+  return worker;
+}
+function prep(src, sx, sy, sw, sh) {
+  // Small game text reads much better when it is bigger
+  // bigger = more accurate but slower; 2x is the sweet spot for chat text
+  const scale = Math.max(1, Math.min(2, 600 / Math.max(sh, 1)));
+  const c = document.createElement('canvas');
+  c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
+  const g = c.getContext('2d', {willReadFrequently: true});
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+  // grayscale, using the brightest channel so coloured text (names, admin tags) stays visible
+  let sum = 0, lo = 255, hi = 0;
+  for (let i = 0; i < p.length; i += 4) { const v = Math.max(p[i], p[i+1], p[i+2]); p[i] = v; sum += v; }
+  const dark = sum / (p.length / 4) < 128; // light text on dark background -> flip to dark-on-light
+  for (let i = 0; i < p.length; i += 4) { const v = dark ? 255 - p[i] : p[i]; p[i] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
+  const k = 255 / Math.max(1, hi - lo); // stretch contrast, let the reader do the rest
+  for (let i = 0; i < p.length; i += 4) { const v = (p[i] - lo) * k; p[i] = p[i+1] = p[i+2] = v; }
+  g.putImageData(d, 0, 0);
+  lastPrep = c;
+  return c;
+}
+async function readImage(src, w, h, area) {
+  const a = area || [0, 0, 1, 1];
+  const c = prep(src, a[0]*w, a[1]*h, Math.max(1, a[2]*w), Math.max(1, a[3]*h));
+  const pk = $('peek'); pk.width = c.width; pk.height = c.height; pk.getContext('2d').drawImage(c, 0, 0);
+  if (typeof Tesseract === 'undefined') throw new Error('קורא הטקסט לא נטען — בדוק שיש אינטרנט ורענן את הדף');
+  const wk = await getWorker();
+  const r = await wk.recognize(c);
+  return r.data.text || '';
+}
+window.__readImage = readImage;
+
+// ---------- alerts
+let actx = null;
+function beep() {
+  if (!cfg.sound || !actx) return;
+  [880, 1320, 1760].forEach((f, i) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; g.gain.value = .25;
+    o.connect(g).connect(actx.destination);
+    const t = actx.currentTime + i * .15; o.start(t); o.stop(t + .13);
+  });
+}
+function askNotif() { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }
+function notify(code) {
+  if (!cfg.notif || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try { const n = new Notification('קוד חדש: ' + code, {body: 'לחץ כאן כדי להעתיק', requireInteraction: true}); n.onclick = () => { window.focus(); copy(code); n.close(); }; } catch (e) {}
+}
+async function copy(code, btn) {
+  try { await navigator.clipboard.writeText(code); if (btn) { btn.textContent = 'הועתק ✓'; setTimeout(() => btn.textContent = 'העתק', 1500); } return true; }
+  catch (e) { return false; }
+}
+
+function gotCode(code) {
+  if (found.some(f => f.code === code)) return;
+  // type it into the game FIRST - every millisecond counts
+  const auto = TOKEN && cfg.autoType;
+  if (auto) typeInGame(code);
+  const t = new Date();
+  found.unshift({code, time: t.toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit', second:'2-digit'})});
+  save(); render();
+  $('bigcode').textContent = code;
+  $('big').classList.remove('hit'); void $('big').offsetWidth; $('big').classList.add('hit');
+  $('copyBig').disabled = false;
+  beep(); notify(code);
+  if (!auto) copy(code).then(ok => $('bigmsg').textContent = ok ? 'הועתק! לחץ על תיבת הקודים במשחק ← Ctrl+V' : 'לחץ "העתק קוד" או על ההתראה');
+  document.title = '🔔 ' + code;
+}
+
+// ---------- typing into the game (through helper.ps1)
+const POS = [
+  {k: 'open', name: 'כפתור "Codes" שפותח את התיבה', opt: true},
+  {k: 'box', name: 'תיבת הטקסט של הקוד', opt: false},
+  {k: 'redeem', name: 'כפתור Redeem (אם אין — יילחץ Enter)', opt: true}
+];
+const MARKS = {
+  area: {c: '#ffd23f', n: 'אזור הצ׳אט'},
+  open: {c: '#5aa9ff', n: 'כפתור Codes'},
+  box: {c: '#2ee6a6', n: 'תיבת הקוד'},
+  redeem: {c: '#ff6fb5', n: 'כפתור Redeem'}
+};
+let mode = 'area';
+const helper = (path, body) => fetch(path, {method: body ? 'POST' : 'GET', headers: {'X-Token': TOKEN, 'Content-Type': 'application/json'}, body: body && JSON.stringify(body)})
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
+function renderPos() {
+  $('posRows').innerHTML = POS.map(p => {
+    const m = cfg.marks[p.k], v = cfg.pos[p.k];
+    const st = m ? 'מסומן בריבוע ✓' : v ? `נשמר עם העכבר (${v[0]}, ${v[1]}) ✓` : p.opt ? 'לא חובה' : 'חובה!';
+    return `<div><b>${esc(p.name)}</b> — <small style="color:var(--dim)">${st}</small>
+      <div class="row" style="margin-top:4px"><button data-mark="${p.k}">סמן בריבוע</button><button data-set="${p.k}">עם העכבר</button>
+      ${m || v ? `<button data-clr="${p.k}">מחק</button>` : ''}</div></div>`;
+  }).join('');
+}
+$('posRows').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.clr) { cfg.pos[b.dataset.clr] = null; cfg.marks[b.dataset.clr] = null; save(); renderPos(); drawBoxes(); return; }
+  if (b.dataset.mark) {
+    setMode(b.dataset.mark);
+    $('stage').scrollIntoView({behavior: 'smooth', block: 'center'});
+    setStatus(vid.hidden ? 'קודם לחץ "התחל לצפות ברובלוקס", ואז גרור ריבוע על ' + MARKS[mode].n : 'גרור ריבוע על ' + MARKS[mode].n);
+    return;
+  }
+  const k = b.dataset.set;
+  let n = 4; b.disabled = true;
+  const tick = setInterval(() => b.textContent = `שים את העכבר על המקום… ${--n > 0 ? n : ''}`, 1000);
+  b.textContent = `שים את העכבר על המקום… ${n}`;
+  try { const p = await helper('/pos', {wait: 4}); cfg.pos[k] = [p.x, p.y]; cfg.marks[k] = null; save(); drawBoxes(); }
+  catch (err) { alertHelper(); }
+  clearInterval(tick); renderPos();
+};
+// a marked square -> its middle as a fraction of the picture; else the mouse-saved pixel
+function spot(k) {
+  const m = cfg.marks[k];
+  return m ? {fx: m[0] + m[2] / 2, fy: m[1] + m[3] / 2} : cfg.pos[k];
+}
+function typeInGame(code) {
+  if (!spot('box')) { $('bigmsg').textContent = 'לא סומנה תיבת הקוד — סמן אותה בחלק 2'; return; }
+  const codes = cfg.tryVar ? variants(code) : [code];
+  helper('/type', {codes, surface: cfg.surface, open: spot('open'), box: spot('box'), redeem: spot('redeem')})
+    .then(() => $('bigmsg').textContent = 'הוקלד במשחק ✓' + (codes.length > 1 ? ` (${codes.join(' / ')})` : ''))
+    .catch(e => /\d{3}|fetch/i.test(e.message) ? alertHelper() : $('bigmsg').textContent = 'לא הוקלד: ' + (e.message.includes('Roblox') ? 'לא מצאתי את חלון רובלוקס — המשחק פתוח?' : e.message));
+}
+function alertHelper() { $('helperState').textContent = 'העוזר לא עונה — ודא שהחלון השחור של start.bat פתוח.'; }
+$('testType').onclick = () => typeInGame('TEST123');
+if (TOKEN) {
+  $('helperUi').hidden = false;
+  $('helperState').textContent = 'העוזר מחובר ✓ — האתר יכול להקליד במשחק.';
+  renderPos();
+} else {
+  $('helperState').textContent = 'כדי שהקוד ייכתב לבד במשחק צריך תוכנה קטנה במחשב, כי דפדפן לא מרשה לאתר להקליד בתוכנות אחרות.';
+  $('getHelper').hidden = false;
+}
+function render() {
+  $('noCodes').hidden = found.length > 0;
+  $('list').innerHTML = found.slice(0, 30).map((f, i) =>
+    `<li><code>${esc(f.code)}</code><small>${esc(f.time)}</small><button data-i="${i}">העתק</button></li>`).join('');
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+$('list').onclick = e => { const b = e.target.closest('button'); if (b) copy(found[+b.dataset.i].code, b); };
+$('copyBig').onclick = () => copy($('bigcode').textContent).then(ok => $('copyBig').textContent = ok ? 'הועתק ✓' : 'העתק קוד');
+render();
+
+// ---------- screen watching
+const vid = $('vid');
+let stream = null, busy = false, ticker = null;
+function setStatus(s) { $('status').innerHTML = 'מצב: <b></b>'; $('status').querySelector('b').textContent = s; }
+
+// Timer inside a worker so it keeps running while this tab is in the background
+const tickSrc = URL.createObjectURL(new Blob(['let t;onmessage=e=>{clearInterval(t);if(e.data)t=setInterval(()=>postMessage(1),e.data)}'], {type:'text/javascript'}));
+
+// Tiny picture of the chat area, to notice the moment something changes there
+const thumb = document.createElement('canvas'); thumb.width = 64; thumb.height = 32;
+const tg = thumb.getContext('2d', {willReadFrequently: true});
+let lastThumb = null, lastRead = 0;
+function chatChanged() {
+  const a = cfg.area, w = vid.videoWidth, h = vid.videoHeight;
+  tg.drawImage(vid, a[0]*w, a[1]*h, Math.max(1, a[2]*w), Math.max(1, a[3]*h), 0, 0, 64, 32);
+  const d = tg.getImageData(0, 0, 64, 32).data;
+  let diff = 0;
+  if (lastThumb) for (let i = 0; i < d.length; i += 4) diff += Math.abs(d[i] - lastThumb[i]) + Math.abs(d[i+1] - lastThumb[i+1]);
+  const changed = !lastThumb || diff / (64 * 32) > 2;
+  if (changed) lastThumb = d.slice();
+  return changed;
+}
+
+async function scan() {
+  if (busy || !stream || !vid.videoWidth) return;
+  if (!cfg.area) { setStatus('סמן עם העכבר את אזור הצ׳אט על התמונה'); return; }
+  // read only when the chat changed (or every 3 s just in case) - so we can check 7 times a second
+  if (!chatChanged() && Date.now() - lastRead < 3000) return;
+  lastRead = Date.now();
+  busy = true;
+  try {
+    const text = await readImage(vid, vid.videoWidth, vid.videoHeight, cfg.area);
+    $('seen').textContent = text.trim() || '(לא רואה טקסט)';
+    setStatus('צופה… ' + new Date().toLocaleTimeString('he-IL'));
+    findCodes(text).forEach(gotCode);
+  } catch (e) { setStatus('שגיאה בקריאה: ' + e.message); }
+  busy = false;
+}
+
+$('start').onclick = async () => {
+  try { actx = actx || new AudioContext(); actx.resume(); } catch (e) {}
+  if (cfg.notif) askNotif();
+  if (!navigator.mediaDevices?.getDisplayMedia) { setStatus('הדפדפן הזה לא תומך. פתח את הקובץ ב-Chrome או Edge.'); return; }
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({video: {frameRate: 15}, audio: false});
+  } catch (e) { setStatus('לא נבחר חלון'); return; }
+  vid.srcObject = stream; vid.hidden = false; $('empty').hidden = true;
+  await vid.play();
+  stream.getVideoTracks()[0].onended = stop;
+  $('start').hidden = true; $('stop').hidden = false;
+  drawBox();
+  if (typeof Tesseract === 'undefined') setStatus('קורא הטקסט לא נטען — בדוק שיש אינטרנט ורענן את הדף');
+  else getWorker().then(() => setStatus(cfg.area ? 'צופה…' : 'סמן עם העכבר את אזור הצ׳אט על התמונה'))
+    .catch(e => setStatus('קורא הטקסט נכשל: ' + (e.message || e)));
+  ticker = new Worker(tickSrc); ticker.onmessage = scan; ticker.postMessage(150);
+};
+function stop() {
+  if (ticker) { ticker.terminate(); ticker = null; }
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; vid.hidden = true; $('empty').hidden = false; drawBoxes();
+  $('start').hidden = false; $('stop').hidden = true; setStatus('לא פעיל');
+}
+$('stop').onclick = stop;
+
+// ---------- drag squares on the picture: chat area, code box, buttons
+let drag = null;
+const getRect = k => k === 'area' ? cfg.area : cfg.marks[k];
+const rel = e => { const r = vid.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+const rectOf = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0]-a[0]), Math.abs(b[1]-a[1])];
+$('marks').innerHTML = Object.keys(MARKS).map(k =>
+  `<div class="mk" id="mk-${k}" style="border-color:${MARKS[k].c}"><span style="background:${MARKS[k].c}">${esc(MARKS[k].n)}</span></div>`).join('');
+function drawBoxes(tmp) {
+  const r = vid.getBoundingClientRect(), s = $('stage').getBoundingClientRect();
+  for (const k of Object.keys(MARKS)) {
+    const el = $('mk-' + k), a = tmp && tmp.k === k ? tmp.a : getRect(k);
+    if (!a || vid.hidden) { el.style.display = 'none'; continue; }
+    Object.assign(el.style, {display: 'block', left: (r.left - s.left + a[0]*r.width) + 'px', top: (r.top - s.top + a[1]*r.height) + 'px',
+      width: a[2]*r.width + 'px', height: a[3]*r.height + 'px'});
+  }
+}
+const drawBox = () => drawBoxes();
+function setMode(k) {
+  mode = k;
+  $('modes').innerHTML = '<span>מה מסמנים:</span>' + Object.keys(MARKS).map(m =>
+    `<button data-m="${m}" aria-pressed="${m === mode}" style="border-color:${MARKS[m].c};${m === mode ? 'background:' + MARKS[m].c : ''}">${esc(MARKS[m].n)}</button>`).join('') +
+    '<button data-m="">מחק את הסימון הזה</button>';
+}
+$('modes').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.m) { setMode(b.dataset.m); return; }
+  if (mode === 'area') cfg.area = null; else cfg.marks[mode] = null;
+  save(); drawBoxes(); if (TOKEN) renderPos();
+};
+$('stage').onpointerdown = e => { if (vid.hidden) return; drag = rel(e); $('stage').setPointerCapture(e.pointerId); };
+$('stage').onpointermove = e => { if (drag) drawBoxes({k: mode, a: rectOf(drag, rel(e))}); };
+$('stage').onpointerup = e => {
+  if (!drag) return;
+  const a = rectOf(drag, rel(e)); drag = null;
+  const min = mode === 'area' ? .02 : .004;
+  if (a[2] > min && a[3] > min) {
+    if (mode === 'area') { cfg.area = a; setStatus('אזור הצ׳אט נשמר. צופה…'); }
+    else {
+      cfg.marks[mode] = a; cfg.pos[mode] = null;
+      const t = stream && stream.getVideoTracks()[0];
+      cfg.surface = (t && t.getSettings().displaySurface) === 'monitor' ? 'monitor' : 'window';
+      setStatus(MARKS[mode].n + ' נשמר ✓');
+      if (TOKEN) renderPos();
+    }
+    save();
+  }
+  drawBoxes();
+};
+setMode('area');
+new ResizeObserver(() => drawBoxes()).observe($('stage'));
+
+// ---------- test with a screenshot
+async function testImage(blob) {
+  const img = await createImageBitmap(blob);
+  $('seen').textContent = 'קורא…';
+  try {
+    const text = await readImage(img, img.width, img.height, null);
+    const codes = findCodes(text);
+    $('seen').textContent = (text.trim() || '(לא נמצא טקסט)') + '\n\n→ קודים: ' + (codes.join(', ') || 'אין');
+    codes.forEach(gotCode);
+  } catch (e) { $('seen').textContent = 'שגיאה: ' + e.message; }
+}
+$('fileBtn').onclick = () => $('file').click();
+$('file').onchange = () => { const f = $('file').files[0]; if (f) testImage(f); };
+document.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (f) testImage(f); });
+}
+</script>
+</body>
+</html>
